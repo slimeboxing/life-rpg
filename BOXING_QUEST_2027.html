@@ -10,7 +10,15 @@
 @media(max-width:600px){.shell{padding:12px 11px 20px}.top{padding:7px 0 14px}.seal{width:36px;height:36px;font-size:21px}.tagline{font-size:9px;letter-spacing:.8px}.launch{font-size:10px;padding:5px 7px}.hero-status{grid-template-columns:1fr 1.45fr .75fr;gap:6px}.stat{padding:10px 9px}.eyebrow{font-size:9px}.level{font-size:24px}.level small{font-size:11px}.stage{font-size:10px}.big{font-size:21px}.xp-row{font-size:10px}.bar{height:9px}.sectionhead{padding:13px 12px}.sectionhead h2{font-size:15px}.scene-labels{top:5px;left:7px;right:7px}.scene-name{font-size:10px;padding:4px 6px}.scene-name em{font-size:9px}.battle-info{padding:13px 12px}.two{gap:7px}.raid{padding:10px}.raid-title{font-size:12px;gap:5px}.raid-icon{width:30px;height:30px;font-size:20px}.raid .small{font-size:10px}.adventure{padding:13px}.form-panel{padding:12px}.input-card{padding:9px}.items{grid-template-columns:repeat(2,1fr);gap:8px}.data-grid{grid-template-columns:1fr}.equip-top{gap:8px}.portrait{min-height:165px}.portrait canvas{height:154px;width:154px}.slot-zone{padding:10px}.slot-zone strong{font-size:14px}.slot-zone .slot-item{font-size:11px}.toast{bottom:76px}.history-item{padding:12px}.quest-title h2{font-size:14px}.map-node{min-width:94px}.form-top{flex-wrap:wrap}.preview{font-size:12px}.preview strong{font-size:16px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
-/* Memorial-only sealed relic; intentionally independent of gameplay and saves. */
+/* Memorial-only sealed relic: independent of combat and equipment. */
+#sealedVault[hidden],#secretChest[hidden]{display:none!important}
+.treasure-chest{display:flex;align-items:center;gap:16px;padding:15px;margin:12px 0;border-color:#a5834e;background:linear-gradient(145deg,#392e24,#211e27)}
+.treasure-chest-art{font-size:42px;flex:0 0 64px;text-align:center}
+.treasure-chest-info{flex:1;min-width:0}
+.treasure-chest-info strong{color:var(--gold);font-size:16px}
+.treasure-chest-info p{font-size:12px;margin:5px 0 10px;color:var(--muted)}
+.treasure-chest-info button{width:100%}
+
 .sealed-vault{margin-top:18px;border-color:#65517c;background:linear-gradient(155deg,#302339,#151c29)}
 .sealed-vault .sectionhead{padding-bottom:10px}
 .sealed-vault .sectionhead h2{color:#dfc4f4}
@@ -36,6 +44,10 @@
 <div class="battle-tabs" id="battleTabs"><button class="active" data-battle="normal">⚔️ 通常戦</button><button data-battle="weekly">🌳 週ボス</button><button data-battle="monthly">🐉 月間レイド</button></div><div class="battle-info"><div class="hp-wrap"><span>敵のHP</span><span id="enemyHP"></span></div><div class="bar hp"><div id="enemyBar" class="fill"></div></div><div class="battle-bottom"><span class="muted" id="battleHint">練習記録が攻撃になる！</span><button class="primary" data-go="training">🥊 練習を記録</button></div></div>
 </div>
 <div class="panel companion-card"><canvas id="petPortrait" width="144" height="144" aria-label="相棒ウリ坊"></canvas><div class="companion-info"><div class="label-row"><div><div class="eyebrow">🐗 相棒</div><strong id="petStage"></strong></div><strong class="pet-level" id="petLevel"></strong></div><div class="xp-row"><span id="petXP"></span><span id="petAssistRate"></span></div><div class="bar"><div class="fill" id="petBar"></div></div></div></div><div class="two" id="raids"></div>
+<div class="panel treasure-chest" id="secretChest" hidden>
+  <div class="treasure-chest-art" aria-hidden="true">🎁</div>
+  <div class="treasure-chest-info"><strong>謎の宝箱を発見！</strong><p>何が入っているのだろう……？</p><button type="button" class="primary" id="openSecretChest">宝箱を開ける</button></div>
+</div>
 <div class="panel adventure"><div class="quest-title"><h2>🗺️ 冒険マップ</h2><span class="muted" id="mapProgress"></span></div><div id="map" class="map-strip"></div></div>
 <div class="panel log"><div class="quest-title"><h2>📜 冒険ログ</h2></div><div id="adventureLog" class="log-list"></div></div>
 </section>
@@ -50,7 +62,7 @@
 <div class="equip-top"><div class="panel portrait"><canvas id="portraitCanvas" width="192" height="192" aria-label="装備中のボクサー"></canvas></div><div class="panel slot-zone" id="gearStatus"></div></div>
 <div class="seg" id="gearTabs"><button data-gear="glove" class="active">🥊 グローブ</button><button data-gear="wear">👕 ウェア</button><button data-gear="shoe">👟 シューズ</button></div>
 <div id="items" class="items"></div>
-<div class="panel sealed-vault" aria-labelledby="sealedVaultTitle">
+<div class="panel sealed-vault" id="sealedVault" aria-labelledby="sealedVaultTitle" hidden>
   <div class="sectionhead"><h2 id="sealedVaultTitle">🔒 封印庫</h2><span class="muted">記念アイテム</span></div>
   <div class="sealed-relic">
     <div class="sealed-art" aria-hidden="true">👕<span>🔒</span></div>
@@ -131,7 +143,7 @@ function petStageOf(level){return PET_EVOLUTIONS.find(x=>level>=x.min&&level<=x.
 function petLevelOf(xp){let level=1,left=xp;while(level<100){let need=160+level*40;if(left<need)return {level,left,need};left-=need;level++}return {level:100,left:0,need:1}}
 function assistRate(level){return 5+Math.min(10,Math.floor((level-1)/10))}
 
-function fresh(){return {version:1,records:[],purchases:[],equip:{glove:"g0",wear:"w0",shoe:"s0"}}}
+function fresh(){return {version:1,records:[],purchases:[],sealedRelicOpened:false,equip:{glove:"g0",wear:"w0",shoe:"s0"}}}
 function item(id){return ITEMS.find(x=>x.id===id)}
 function equipItems(equip){return Object.fromEntries(Object.keys(GEAR).map(k=>[k,item(equip[k])||item(k==="glove"?"g0":k==="wear"?"w0":"s0")]))}
 const starter=["g0","w0","s0"];
@@ -168,7 +180,7 @@ function sanitize(raw){if(!raw||raw.version!==1||!Array.isArray(raw.records)||!A
  const ids=new Set();let competitionDates=new Set();
  const records=raw.records.map(r=>{if(!r||typeof r.id!=="string"||ids.has(r.id)||!validDate(r.date)||!Number.isFinite(r.order)||r.order<=0)throw new Error("練習記録が不正です");ids.add(r.id);const vals={};for(const x of EXERCISES){let n=Number(r.values?.[x.id]||0);if(!Number.isFinite(n)||n<0||n>200)throw new Error("練習数値が不正です");vals[x.id]=n}let eq={};for(const k of Object.keys(GEAR)){const it=item(r.equip?.[k]);eq[k]=it&&it.slot===k?it.id:starter[Object.keys(GEAR).indexOf(k)]}return {id:r.id,date:r.date,order:r.order,rest:!!r.rest,entry:!!r.entry,win:!!r.win,values:vals,equip:eq,petAssist:r.petAssist===true}});
  const purchases=raw.purchases.map(p=>{if(!p||!item(p.item)||!Number.isFinite(p.order)||p.order<=0)throw new Error("購入記録が不正です");return {item:p.item,order:p.order}});
- return {version:1,records,purchases,equip:Object.fromEntries(Object.keys(GEAR).map((k,i)=>[k,item(raw.equip[k])?.slot===k?raw.equip[k]:starter[i]]))}
+ return {version:1,records,purchases,sealedRelicOpened:raw.sealedRelicOpened===true,equip:Object.fromEntries(Object.keys(GEAR).map((k,i)=>[k,item(raw.equip[k])?.slot===k?raw.equip[k]:starter[i]]))}
 }
 try{const saved=localStorage.getItem(KEY);if(saved)data=sanitize(JSON.parse(saved))}catch(e){storageOK=false}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(data));storageOK=true}catch(e){storageOK=false;toast("このブラウザでは自動保存できません。記録タブからセーブを出力してね。")}}
@@ -191,7 +203,20 @@ function battleState(){
 }
 function setBattle(mode){battleMode=mode;render()}
 document.querySelectorAll("[data-battle]").forEach(b=>b.onclick=()=>setBattle(b.dataset.battle));
+const SECRET_CHEST_KILLS=3;
+function secretChestAvailable(){return model.kills>=SECRET_CHEST_KILLS&&!data.sealedRelicOpened}
+function renderSecretChest(){
+ $("secretChest").hidden=!secretChestAvailable();
+ $("sealedVault").hidden=data.sealedRelicOpened!==true;
+}
+$("openSecretChest").onclick=()=>{
+ if(!secretChestAvailable())return;
+ data.sealedRelicOpened=true;
+ sync();
+ toast("🎁 封印されし旧ジム装備 ×6 を獲得！\n🔒 封印庫へ永久封印された！");
+};
 function render(){
+ renderSecretChest();
  const lev=model.level, enemy=getMonster(model.kills), battle=battleState(), activeDate=today()<START?START:today(),w=weekKey(activeDate),mo=monthKey(activeDate);
  $("launch").textContent=today()<START?"開幕前・先行版":"2027 SEASON";
  if(today()<START){$("previewNotice").hidden=false}else{$("previewNotice").hidden=true}
@@ -229,7 +254,7 @@ function addRecord(r){if(!validDate(r.date)||r.date>$("trainDate").max){toast("�
  const before={xp:model.xp,level:model.level.level,petLevel:model.petLevel.level,kills:model.kills,owned:model.owned.size,dropCount:model.drops.length};r.id=globalThis.crypto?.randomUUID?.()||String(Date.now())+"-"+Math.random();r.order=nextOrder();data.records.push(r);sync();
  for(const x of EXERCISES)$("ex-"+x.id).value="";$("entry").checked=$("win").checked=false;updatePreview();go("home");
  const added=model.records.find(x=>x.id===r.id);let msg=r.rest?"🌙 休養日を記録！":"⚡ "+fmt(added?.damage||0)+"ダメージ！ +"+fmt(model.xp-before.xp)+" EXP";
- if(model.kills>before.kills)msg+="\n🏆 "+(model.kills-before.kills)+"体討伐！";if(model.level.level>before.level)msg+="\n🎉 LEVEL UP！ Lv."+model.level.level;if(added?.petAssistDamage>0)msg+="\n🐗 相棒の援護 +"+fmt(added.petAssistDamage)+"！";if(model.petLevel.level>before.petLevel)msg+="\n🐗 相棒 LEVEL UP！ Lv."+model.petLevel.level;if(model.drops.length>before.dropCount)msg+="\n🎁 "+model.drops.slice(before.dropCount).join("・")+" 獲得！";toast(msg);
+ if(model.kills>before.kills)msg+="\n🏆 "+(model.kills-before.kills)+"体討伐！";if(model.level.level>before.level)msg+="\n🎉 LEVEL UP！ Lv."+model.level.level;if(added?.petAssistDamage>0)msg+="\n🐗 相棒の援護 +"+fmt(added.petAssistDamage)+"！";if(model.petLevel.level>before.petLevel)msg+="\n🐗 相棒 LEVEL UP！ Lv."+model.petLevel.level;if(model.drops.length>before.dropCount)msg+="\n🎁 "+model.drops.slice(before.dropCount).join("・")+" 獲得！";if(before.kills<SECRET_CHEST_KILLS&&secretChestAvailable())msg+="\n🎁 謎の宝箱を発見！";toast(msg);
  if(!r.rest&&added?.damage>0){const pop=$("damage");pop.textContent="-"+fmt(added.damage);pop.classList.remove("show");$("scene").classList.remove("hit");void pop.offsetWidth;pop.classList.add("show");$("scene").classList.add("hit")}
 }
 $("trainForm").onsubmit=e=>{e.preventDefault();let r=formRecord();if(rawExperience(r)>0)addRecord(r)};$("restBtn").onclick=()=>addRecord({...formRecord(),values:{},rest:true,entry:false,win:false});
